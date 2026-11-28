@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.chasemccarty.antigravity-collector</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>-lc</string>
+        <string>/Users/chase-mini/bin/unlock-keychain.sh &gt;/dev/null 2&gt;&amp;1; /usr/bin/python3 /Users/chase-mini/dev/usage-limits-ios-git/collector/antigravity_collector.py --publish</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>900</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/chase-mini/Library/Logs/antigravity-collector.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/chase-mini/Library/Logs/antigravity-collector.log</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>HOME</key>
+        <string>/Users/chase-mini</string>
+        <key>PATH</key>
+        <string>/Users/chase-mini/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+</dict>
+</plist>

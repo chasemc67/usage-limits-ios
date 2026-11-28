@@ -105,6 +105,7 @@ struct ServiceCard: View {
         case .cursor, .grokBot, .xai: return "One Cursor login covers Cursor and Grok Bot."
         case .codex: return "Sign in with your ChatGPT account."
         case .claude: return "Sign in with your Claude account."
+        case .antigravity: return "Connect to the Mac Mini quota feed."
         }
     }
 

@@ -186,6 +186,12 @@ extension UsageEntry {
                 UsageWindow(id: "claude.seven_day", label: "Weekly (all models)", usedPercent: 83, resetsAt: now.addingTimeInterval(3 * day), windowSeconds: 604_800),
                 UsageWindow(id: "claude.weekly_scoped.fable", label: "Weekly (Fable only)", usedPercent: 0, resetsAt: now.addingTimeInterval(5 * day), windowSeconds: 604_800),
             ], extras: [], fetchedAt: now, error: nil),
+            .antigravity: ServiceSnapshot(kind: .antigravity, windows: [
+                UsageWindow(id: "antigravity.gemini.five_hour", label: "Gemini · 5-hour", usedPercent: 9.28, resetsAt: now.addingTimeInterval(2 * 3600 + 26 * 60), windowSeconds: 18_000, detail: "Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Hydrogen"),
+                UsageWindow(id: "antigravity.gemini.weekly", label: "Gemini · Weekly", usedPercent: 2.32, resetsAt: now.addingTimeInterval(6 * day + 21 * 3600), windowSeconds: 604_800, detail: "Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Hydrogen"),
+                UsageWindow(id: "antigravity.claude_gpt.five_hour", label: "Claude & GPT · 5-hour", usedPercent: 0, resetsAt: nil, windowSeconds: 18_000, detail: "Claude Opus 5.5, Claude Sonnet 5.5, GPT-OSS 120B"),
+                UsageWindow(id: "antigravity.claude_gpt.weekly", label: "Claude & GPT · Weekly", usedPercent: 0, resetsAt: nil, windowSeconds: 604_800, detail: "Claude Opus 5.5, Claude Sonnet 5.5, GPT-OSS 120B"),
+            ], extras: [], fetchedAt: now, error: nil),
         ]
         if unified {
             let shared = UsageWindow(id: UnifiedPlan.cursorSharedWindowID, label: UnifiedPlan.sharedWindowLabel,

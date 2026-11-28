@@ -255,6 +255,7 @@ enum WebSessionCleaner {
         case .cursor, .grokBot, .xai: domains = ["cursor.com", "cursor.sh", "workos"]
         case .codex: domains = ["chatgpt.com", "openai.com"]
         case .claude: domains = ["claude.ai", "anthropic.com"]
+        case .antigravity: return
         }
         let store = WKWebsiteDataStore.default()
         let types = WKWebsiteDataStore.allWebsiteDataTypes()

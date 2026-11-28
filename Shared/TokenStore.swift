@@ -9,6 +9,7 @@ enum TokenKey {
     static let claudeAccessToken = "claude.accessToken"
     static let claudeRefreshToken = "claude.refreshToken"
     static let claudeExpiresAt = "claude.expiresAt"
+    static let antigravityFeedURL = "antigravity.feedURL"
 }
 
 /// Typed accessors over `KeychainStore`. Setting `nil` or an empty string deletes the item.
@@ -61,6 +62,14 @@ enum TokenStore {
         }
     }
 
+    // MARK: Antigravity
+
+    /// Public feed URL published by the Mac Mini collector.
+    static var antigravityFeedURL: String? {
+        get { get(TokenKey.antigravityFeedURL) }
+        set { set(TokenKey.antigravityFeedURL, newValue) }
+    }
+
     // MARK: Status
 
     static func signedIn(_ kind: ServiceKind) -> Bool {
@@ -71,6 +80,8 @@ enum TokenStore {
             return codexAccessToken != nil || codexSessionCookie != nil
         case .claude:
             return claudeAccessToken != nil || claudeRefreshToken != nil
+        case .antigravity:
+            return antigravityFeedURL != nil
         }
     }
 
@@ -87,6 +98,8 @@ enum TokenStore {
             claudeAccessToken = nil
             claudeRefreshToken = nil
             claudeExpiresAt = nil
+        case .antigravity:
+            antigravityFeedURL = nil
         }
     }
 

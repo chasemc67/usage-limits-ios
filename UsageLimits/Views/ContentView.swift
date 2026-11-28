@@ -163,7 +163,7 @@ private struct EmptyStateCard: View {
             Text("Track your AI usage limits")
                 .font(TMX.font(.headline, weight: .bold))
                 .foregroundStyle(TMX.hi)
-            Text("Sign in to Cursor, Codex or Claude below. Your credentials never leave this device.")
+            Text("Sign in to Cursor, Codex, Claude or Antigravity below. Your credentials never leave this device.")
                 .font(TMX.font(.subheadline))
                 .foregroundStyle(TMX.dim)
                 .multilineTextAlignment(.leading)

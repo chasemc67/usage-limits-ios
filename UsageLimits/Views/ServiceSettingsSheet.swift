@@ -19,6 +19,7 @@ struct ServiceSettingsSheet: View {
     @State private var codexSessionCookie = ""
     @State private var claudeAccessToken = ""
     @State private var claudeRefreshToken = ""
+    @State private var antigravityFeedURL = ""
 
     // Claude PKCE paste-back
     @State private var claudePKCE: ClaudeOAuth.PKCE?
@@ -30,11 +31,15 @@ struct ServiceSettingsSheet: View {
         NavigationStack {
             Form {
                 statusSection
-                signInSection
-                if kind == .claude {
-                    claudePasteCodeSection
+                if kind == .antigravity {
+                    antigravitySection
+                } else {
+                    signInSection
+                    if kind == .claude {
+                        claudePasteCodeSection
+                    }
+                    manualSection
                 }
-                manualSection
                 if signedIn {
                     Section {
                         Button("Sign Out", role: .destructive) {
@@ -45,11 +50,18 @@ struct ServiceSettingsSheet: View {
                     } footer: {
                         if kind.credentialGroup.count > 1 {
                             Text("Signs out of both Cursor and Grok Bot, and clears saved web cookies.")
+                        } else if kind == .antigravity {
+                            Text("Removes the saved feed URL from the Keychain.")
                         } else {
                             Text("Removes the stored credentials from the Keychain and clears saved web cookies.")
                         }
                     }
                     .terminalSection()
+                }
+            }
+            .onAppear {
+                if kind == .antigravity && antigravityFeedURL.isEmpty {
+                    antigravityFeedURL = TokenStore.antigravityFeedURL ?? AntigravityFetcher.defaultFeedURLString
                 }
             }
             .fontDesign(.monospaced)
@@ -121,6 +133,39 @@ struct ServiceSettingsSheet: View {
     }
 
     @ViewBuilder
+    private var antigravitySection: some View {
+        Section {
+            Button {
+                connectAntigravityDefault()
+            } label: {
+                Label("Connect", systemImage: "link")
+            }
+        } header: {
+            Text("Connect")
+        } footer: {
+            Text("A collector on your Mac Mini scrapes agy /usage every 15 minutes and publishes quota counts to a JSON feed. Connect uses the default feed URL; no credentials are stored on this device.")
+        }
+        .terminalSection()
+
+        Section {
+            TextField("https://…", text: $antigravityFeedURL, axis: .vertical)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+                .font(TMX.font(.footnote))
+            Button("Save Feed URL") {
+                saveAntigravityFeedURL()
+            }
+            .disabled(antigravityFeedURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        } header: {
+            Text("Feed URL")
+        } footer: {
+            Text("Override the default feed URL if your collector publishes elsewhere.")
+        }
+        .terminalSection()
+    }
+
+    @ViewBuilder
     private var signInSection: some View {
         Section {
             switch kind {
@@ -149,6 +194,8 @@ struct ServiceSettingsSheet: View {
                 } label: {
                     Label("Sign in via system browser, then paste code", systemImage: "arrow.up.forward.app")
                 }
+            case .antigravity:
+                EmptyView()
             }
         } header: {
             Text("Sign in")
@@ -160,6 +207,8 @@ struct ServiceSettingsSheet: View {
                 Text("Opens chatgpt.com in a web view, then reads an access token from /api/auth/session.")
             case .claude:
                 Text("OAuth with PKCE. If automatic capture doesn't work, use the system browser: copy the code shown after approving, tap Cancel, and paste it below.")
+            case .antigravity:
+                EmptyView()
             }
         }
         .terminalSection()
@@ -235,6 +284,9 @@ struct ServiceSettingsSheet: View {
                 Button("Save Token") { saveClaudeTokens() }
                     .disabled(claudeAccessToken.trimmingCharacters(in: .whitespaces).isEmpty
                               && claudeRefreshToken.trimmingCharacters(in: .whitespaces).isEmpty)
+
+            case .antigravity:
+                EmptyView()
             }
         } header: {
             Text("Paste token manually")
@@ -246,6 +298,8 @@ struct ServiceSettingsSheet: View {
                 Text("accessToken from chatgpt.com/api/auth/session. The session cookie is __Secure-next-auth.session-token.")
             case .claude:
                 Text("An OAuth access token (sk-ant-oat…). With a refresh token the app renews it automatically.")
+            case .antigravity:
+                EmptyView()
             }
         }
         .terminalSection()
@@ -377,6 +431,23 @@ struct ServiceSettingsSheet: View {
         } else {
             signedInSuccessfully()
         }
+    }
+
+    private func connectAntigravityDefault() {
+        antigravityFeedURL = AntigravityFetcher.defaultFeedURLString
+        TokenStore.antigravityFeedURL = AntigravityFetcher.defaultFeedURLString
+        signedInSuccessfully()
+    }
+
+    private func saveAntigravityFeedURL() {
+        let trimmed = antigravityFeedURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard AntigravityFetcher.cacheBustedURL(from: trimmed) != nil else {
+            status = StatusMessage(text: "Enter a valid http(s) feed URL", isError: true)
+            return
+        }
+        antigravityFeedURL = trimmed
+        TokenStore.antigravityFeedURL = trimmed
+        signedInSuccessfully()
     }
 
     private func signedInSuccessfully() {

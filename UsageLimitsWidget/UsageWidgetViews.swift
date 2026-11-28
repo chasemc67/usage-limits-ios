@@ -75,7 +75,7 @@ private extension UsageWindow {
         return String(full[..<open.lowerBound])
     }
 
-    /// Medium-widget names. "Weekly (Fable only)" -> "fable"; other labels keep `shortLabel`.
+    /// Medium-widget names. "Weekly (Fable only)" -> "fable"; Antigravity "Claude & GPT · 5-hour" -> "cl/gpt 5h".
     var mediumLabel: String {
         let full = label.lowercased()
         switch full {
@@ -92,6 +92,22 @@ private extension UsageWindow {
             let start = full.index(full.startIndex, offsetBy: prefix.count)
             let end = full.index(full.endIndex, offsetBy: -suffix.count)
             if start < end { return String(full[start..<end]) }
+        }
+        if let separator = full.range(of: " · ") {
+            let groupPart = String(full[..<separator.lowerBound])
+            let windowPart = String(full[separator.upperBound...])
+            let shortGroup: String
+            switch groupPart {
+            case "claude & gpt", "claude and gpt": shortGroup = "cl/gpt"
+            default: shortGroup = groupPart
+            }
+            let shortWindow: String
+            switch windowPart {
+            case "5-hour": shortWindow = "5h"
+            case "weekly": shortWindow = "wk"
+            default: shortWindow = windowPart
+            }
+            return "\(shortGroup) \(shortWindow)"
         }
         return shortLabel
     }
@@ -190,7 +206,7 @@ private func monoWidth(_ count: Int, size: CGFloat) -> CGFloat {
 
 // MARK: - System Small (one provider, chosen in the widget configuration)
 
-private struct SmallWidgetView: View {
+struct SmallWidgetView: View {
     let entry: UsageEntry
 
     var body: some View {
@@ -207,9 +223,10 @@ private struct SmallWidgetView: View {
                             .padding(.top, 7)
                     }
                 default:
+                    let compact = snapshot.windows.count >= 4
                     ForEach(snapshot.windows) { window in
-                        SmallPoolRow(window: window, kind: kind, now: entry.date)
-                            .padding(.top, snapshot.windows.count > 3 ? 4 : 7)
+                        SmallPoolRow(window: window, kind: kind, now: entry.date, compact: compact)
+                            .padding(.top, compact ? 3 : 7)
                     }
                 }
                 Spacer(minLength: 0)
@@ -236,8 +253,13 @@ private struct SmallWidgetView: View {
                 .fontWeight(.bold)
                 .foregroundStyle(TMX.hi)
             if count > 1 {
-                Text(verbatim: "\(count) pools · % used")
-                    .foregroundStyle(TMX.dim)
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: "\(count) pools · % used")
+                        .fixedSize()
+                    Text(verbatim: "\(count) pools")
+                        .fixedSize()
+                }
+                .foregroundStyle(TMX.dim)
             }
             Spacer(minLength: 0)
             if count == 1 {
@@ -349,27 +371,29 @@ private struct SmallStackedPool: View {
     }
 }
 
-/// S-cursor: compact pool row (label · reset over bar · %).
+/// S-cursor / S-antigravity: compact pool row (label · reset over bar · %).
 private struct SmallPoolRow: View {
     let window: UsageWindow
     let kind: ServiceKind
     let now: Date
+    var compact: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: compact ? 1.5 : 2) {
             ViewThatFits(in: .horizontal) {
                 labelLine(window.label.lowercased())
                 labelLine(window.shortLabel)
+                labelLine(window.mediumLabel)
             }
             HStack(spacing: 6) {
-                PartialSegmentBar(usedPercent: window.usedPercent, segments: 20, height: 8)
+                PartialSegmentBar(usedPercent: window.usedPercent, segments: 20, height: compact ? 6 : 8)
                 Text(Fmt.percent(window.usedPercent))
-                    .font(TMX.font(size: 12, weight: .bold))
+                    .font(TMX.font(size: compact ? 10.5 : 12, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(TMX.hi)
                     .lineLimit(1)
                     .fixedSize()
-                    .frame(minWidth: 30, alignment: .trailing)
+                    .frame(minWidth: compact ? 26 : 30, alignment: .trailing)
             }
         }
     }
@@ -386,7 +410,7 @@ private struct SmallPoolRow: View {
                     .fixedSize()
             }
         }
-        .font(TMX.font(size: 9.5))
+        .font(TMX.font(size: compact ? 8.5 : 9.5))
         .lineLimit(1)
     }
 }
@@ -413,32 +437,46 @@ struct MediumWidgetView: View {
 
     private var columns: some View {
         let unified = UnifiedPlan.isUnified(entry.snapshots)
+        let hasAntigravity = entry.snapshot(for: .antigravity) != nil
         return HStack(alignment: .top, spacing: 4) {
-            MediumCell(entry: entry, kind: .claude, mode: .primary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Group {
+            if hasAntigravity {
                 if unified {
-                    VStack(spacing: 4) {
-                        MediumCell(entry: entry, kind: .xai, mode: .half)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        MediumCell(entry: entry, kind: .codex, mode: .half)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
+                    MediumStackColumn(entry: entry, kinds: [.claude, .xai])
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    MediumStackColumn(entry: entry, kinds: [.antigravity, .codex])
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    MediumClassicColumn(entry: entry)
+                    MediumStackColumn(entry: entry, kinds: [.claude, .antigravity])
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    MediumStackColumn(entry: entry, kinds: [.cursor, .grokBot, .codex])
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+            } else {
+                MediumCell(entry: entry, kind: .claude, mode: .primary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Group {
+                    if unified {
+                        VStack(spacing: 4) {
+                            MediumCell(entry: entry, kind: .xai, mode: .half)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            MediumCell(entry: entry, kind: .codex, mode: .half)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    } else {
+                        MediumStackColumn(entry: entry, kinds: [.cursor, .grokBot, .codex])
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
 
-/// Cursor, Grok Bot and Codex share the right column when the account is not unified.
-/// A one-pool cell stays short; Cursor's extra pools take the remaining height.
-private struct MediumClassicColumn: View {
+/// Vertically stacked compact cells sharing a medium-widget column.
+/// One-pool cells stay short; multi-pool cells (and 3P spend lines) take proportional height.
+private struct MediumStackColumn: View {
     let entry: UsageEntry
-
-    private var kinds: [ServiceKind] { [.cursor, .grokBot, .codex] }
+    let kinds: [ServiceKind]
 
     var body: some View {
         GeometryReader { proxy in
@@ -455,10 +493,16 @@ private struct MediumClassicColumn: View {
     }
 
     private func rowHeights(total: CGFloat, gap: CGFloat) -> [CGFloat] {
-        let counts = kinds.map { max(entry.snapshot(for: $0)?.windows.count ?? 1, 1) }
         let available = max(0, total - gap * CGFloat(max(kinds.count - 1, 0)))
-        let preferred = counts.map { count -> CGFloat in
-            count <= 1 ? 32 : 14 + 12 * CGFloat(count)
+        let preferred = kinds.map { kind -> CGFloat in
+            let snapshot = entry.snapshot(for: kind)
+            let count = max(snapshot?.windows.count ?? 1, 1)
+            let hasThirdParty = snapshot?.thirdPartyCents != nil
+            if count <= 1 {
+                return hasThirdParty ? 44 : 32
+            }
+            let rowStep: CGFloat = count >= 4 ? 11 : 12
+            return 14 + rowStep * CGFloat(count) + (hasThirdParty ? 12 : 0)
         }
         let sum = preferred.reduce(0, +)
         guard sum > 0 else {
@@ -589,9 +633,10 @@ private struct MediumCell: View {
     }
 
     private func poolRows(showBar: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let dense = mode == .compact && windows.count >= 4
+        return VStack(alignment: .leading, spacing: dense ? 0.5 : 1.5) {
             ForEach(windows) { window in
-                oneLine(window, showBar: showBar)
+                oneLine(window, showBar: showBar, dense: dense)
             }
             thirdPartyBlock
             Spacer(minLength: 0)
@@ -625,14 +670,15 @@ private struct MediumCell: View {
         }
     }
 
-    private func oneLine(_ window: UsageWindow, showBar: Bool) -> some View {
-        HStack(spacing: 3) {
+    private func oneLine(_ window: UsageWindow, showBar: Bool, dense: Bool = false) -> some View {
+        let fontSize: CGFloat = dense ? 8.5 : 9
+        return HStack(spacing: 3) {
             Text(window.mediumLabel)
                 .foregroundStyle(TMX.fg)
                 .fixedSize()
                 .layoutPriority(2)
             if showBar {
-                PartialSegmentBar(usedPercent: window.usedPercent, segments: 10, height: 6)
+                PartialSegmentBar(usedPercent: window.usedPercent, segments: 10, height: dense ? 5 : 6)
                     .frame(minWidth: 16, idealWidth: 28, maxWidth: .infinity)
             } else {
                 Spacer(minLength: 4)
@@ -641,13 +687,13 @@ private struct MediumCell: View {
                 .fontWeight(.bold)
                 .foregroundStyle(TMX.hi)
                 .fixedSize()
-                .frame(minWidth: 26, alignment: .trailing)
-            resetLabel(window, size: 9)
+                .frame(minWidth: dense ? 24 : 26, alignment: .trailing)
+            resetLabel(window, size: fontSize)
                 .frame(minWidth: 22, alignment: .trailing)
         }
-        .font(TMX.font(size: 9))
+        .font(TMX.font(size: fontSize))
         .lineLimit(1)
-        .frame(height: 12)
+        .frame(height: dense ? 10 : 11.5)
     }
 
     private func resetLabel(_ window: UsageWindow, size: CGFloat) -> some View {
@@ -699,7 +745,7 @@ private struct MediumCell: View {
 
 // MARK: - System Large (L2a: banner + grouped bars, header rules)
 
-private struct LargeWidgetView: View {
+struct LargeWidgetView: View {
     let entry: UsageEntry
 
     var body: some View {
@@ -717,9 +763,11 @@ private struct LargeWidgetView: View {
                 }
                 // Shed row height when many pools (or the banner) need the room.
                 ViewThatFits(in: .vertical) {
-                    table(services, nudges: nudges, rowHeight: 19)
-                    table(services, nudges: nudges, rowHeight: 16)
-                    table(services, nudges: nudges, rowHeight: 14)
+                    table(services, nudges: nudges, rowHeight: 19, headerSpacing: 7, fontSize: 9.5)
+                    table(services, nudges: nudges, rowHeight: 16, headerSpacing: 7, fontSize: 9.5)
+                    table(services, nudges: nudges, rowHeight: 14, headerSpacing: 7, fontSize: 9.5)
+                    table(services, nudges: nudges, rowHeight: 12.5, headerSpacing: 4, fontSize: 9.0)
+                    table(services, nudges: nudges, rowHeight: 11, headerSpacing: 3, fontSize: 8.5)
                 }
                 Spacer(minLength: 0)
             }
@@ -727,10 +775,12 @@ private struct LargeWidgetView: View {
     }
 
     private func table(_ services: [ServiceSnapshot], nudges: [UseItNudge],
-                       rowHeight: CGFloat) -> some View {
+                       rowHeight: CGFloat, headerSpacing: CGFloat, fontSize: CGFloat) -> some View {
         LargeTable(entry: entry, services: services,
                    flagged: Set(nudges.map { "\($0.kind.rawValue).\($0.window.id)" }),
-                   rowHeight: rowHeight)
+                   rowHeight: rowHeight,
+                   headerSpacing: headerSpacing,
+                   labelSize: fontSize)
     }
 }
 
@@ -805,17 +855,18 @@ private struct LargeTable: View {
     /// FocusItem ids of pools with a use-it-or-lose-it nudge.
     let flagged: Set<String>
     let rowHeight: CGFloat
+    var headerSpacing: CGFloat = 7
+    var labelSize: CGFloat = 9.5
 
     private static let segments = 25
     private static let indent: CGFloat = 17
     private static let percentWidth: CGFloat = 30
     private static let resetWidth: CGFloat = 30
-    private static let labelSize: CGFloat = 9.5
 
     var body: some View {
         // Monospaced, so the widest label sets a shared column; labels never truncate.
         let labelWidth: CGFloat = services.flatMap { snapshot in
-            snapshot.windows.map { monoWidth($0.label.count, size: Self.labelSize) }
+            snapshot.windows.map { monoWidth($0.label.count, size: labelSize) }
         }.max() ?? 0
 
         VStack(alignment: .leading, spacing: 0) {
@@ -832,11 +883,11 @@ private struct LargeTable: View {
             .padding(.leading, Self.indent)
             .padding(.bottom, 3)
             .overlay(alignment: .bottom) { TerminalDivider() }
-            .padding(.top, 9)
+            .padding(.top, headerSpacing <= 4 ? 6 : 9)
 
             ForEach(services) { snapshot in
                 groupHeader(snapshot)
-                    .padding(.top, 7)
+                    .padding(.top, headerSpacing)
                 ForEach(snapshot.windows) { window in
                     row(window, kind: snapshot.kind, labelWidth: labelWidth,
                         flagged: flagged.contains("\(snapshot.kind.rawValue).\(window.id)"))
@@ -850,11 +901,12 @@ private struct LargeTable: View {
 
     private func groupHeader(_ snapshot: ServiceSnapshot) -> some View {
         let count = snapshot.windows.count
+        let compact = headerSpacing <= 4
         return HStack(spacing: 6) {
-            ProviderLogo(kind: snapshot.kind, size: 13)
+            ProviderLogo(kind: snapshot.kind, size: compact ? 11 : 13)
                 .widgetAccentable()
             Text(snapshot.kind.displayName.uppercased())
-                .font(TMX.font(size: 10, weight: .bold))
+                .font(TMX.font(size: compact ? 9 : 10, weight: .bold))
                 .tracking(0.8)
                 .foregroundStyle(TMX.hi)
                 .fixedSize()
@@ -867,11 +919,11 @@ private struct LargeTable: View {
                 .fill(TMX.groupRule)
                 .frame(height: 1)
             Text(count == 1 ? "1 pool" : "\(count) pools")
-                .font(TMX.font(size: 9))
+                .font(TMX.font(size: compact ? 8.5 : 9))
                 .foregroundStyle(count > 1 ? TMX.fg : TMX.dim)
                 .fixedSize()
         }
-        .frame(height: 14)
+        .frame(height: compact ? 12 : 14)
     }
 
     /// "3p api ........ $12.34 since 10/1": third-party model spend at API rates.
@@ -883,7 +935,7 @@ private struct LargeTable: View {
             }
             thirdPartyRowContent(cents, since: nil, labelWidth: labelWidth)
         }
-        .font(TMX.font(size: Self.labelSize))
+        .font(TMX.font(size: labelSize))
         .lineLimit(1)
         .padding(.leading, Self.indent)
         .frame(height: rowHeight)
@@ -910,13 +962,14 @@ private struct LargeTable: View {
 
     private func row(_ window: UsageWindow, kind: ServiceKind, labelWidth: CGFloat,
                      flagged: Bool) -> some View {
-        HStack(spacing: 6) {
+        let barHeight = min(9, max(5, rowHeight - 4))
+        return HStack(spacing: 6) {
             Text(window.label.lowercased())
                 .foregroundStyle(flagged ? TMX.hi : TMX.fg)
                 .fixedSize()
                 .frame(minWidth: labelWidth, alignment: .leading)
 
-            PartialSegmentBar(usedPercent: window.usedPercent, segments: Self.segments, height: 9)
+            PartialSegmentBar(usedPercent: window.usedPercent, segments: Self.segments, height: barHeight)
                 .frame(maxWidth: .infinity)
 
             Text(Fmt.percent(window.usedPercent))
@@ -930,7 +983,7 @@ private struct LargeTable: View {
                 .fixedSize()
                 .frame(minWidth: Self.resetWidth, alignment: .trailing)
         }
-        .font(TMX.font(size: Self.labelSize))
+        .font(TMX.font(size: labelSize))
         .lineLimit(1)
         .padding(.leading, Self.indent)
         .frame(height: rowHeight)
