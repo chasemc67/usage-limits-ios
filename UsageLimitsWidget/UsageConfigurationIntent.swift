@@ -7,6 +7,7 @@ enum ServiceChoice: String, AppEnum, CaseIterable {
     case grokBot
     case codex
     case claude
+    case antigravity
     case xai
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Service"
@@ -17,6 +18,7 @@ enum ServiceChoice: String, AppEnum, CaseIterable {
         .grokBot: "Grok Bot",
         .codex: "Codex",
         .claude: "Claude",
+        .antigravity: "Antigravity",
         .xai: "xAI",
     ]
 
@@ -28,6 +30,7 @@ enum ServiceChoice: String, AppEnum, CaseIterable {
         case .grokBot: return .grokBot
         case .codex: return .codex
         case .claude: return .claude
+        case .antigravity: return .antigravity
         case .xai: return .xai
         }
     }
@@ -39,6 +42,7 @@ enum ProviderChoice: String, AppEnum, CaseIterable {
     case cursor
     case grokBot
     case codex
+    case antigravity
     /// Unified (X Subscription) accounts. An AppEnum can't hide cases per account (and moving to an
     /// AppEntity would drop saved configurations), so every option stays listed and Cursor, Grok Bot
     /// and xAI resolve to whichever section the account shows.
@@ -51,6 +55,7 @@ enum ProviderChoice: String, AppEnum, CaseIterable {
         .cursor: "Cursor",
         .grokBot: "Grok Bot",
         .codex: "Codex",
+        .antigravity: "Antigravity",
         .xai: "xAI",
     ]
 
@@ -60,6 +65,7 @@ enum ProviderChoice: String, AppEnum, CaseIterable {
         case .cursor: return .cursor
         case .grokBot: return .grokBot
         case .codex: return .codex
+        case .antigravity: return .antigravity
         case .xai: return .xai
         }
     }

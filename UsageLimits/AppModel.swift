@@ -45,6 +45,12 @@ final class AppModel: ObservableObject {
                 UsageWindow(id: "cursor.shared", label: "Shared weekly", usedPercent: 17, resetsAt: now.addingTimeInterval(3*d + 22*3600), windowSeconds: 604_800)],
                 extras: ["Plan: Ultra"], fetchedAt: now, error: nil, thirdPartyCents: 1234,
                 thirdPartySince: Calendar.current.dateInterval(of: .month, for: now)?.start, unified: true),
+            .antigravity: ServiceSnapshot(kind: .antigravity, windows: [
+                UsageWindow(id: "antigravity.gemini.five_hour", label: "Gemini · 5-hour", usedPercent: 9.28, resetsAt: now.addingTimeInterval(2*3600 + 26*60), windowSeconds: 18_000, detail: "Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Hydrogen"),
+                UsageWindow(id: "antigravity.gemini.weekly", label: "Gemini · Weekly", usedPercent: 2.32, resetsAt: now.addingTimeInterval(6*d + 21*3600), windowSeconds: 604_800, detail: "Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Hydrogen"),
+                UsageWindow(id: "antigravity.claude_gpt.five_hour", label: "Claude & GPT · 5-hour", usedPercent: 0, resetsAt: nil, windowSeconds: 18_000, detail: "Claude Opus 5.5, Claude Sonnet 5.5, GPT-OSS 120B"),
+                UsageWindow(id: "antigravity.claude_gpt.weekly", label: "Claude & GPT · Weekly", usedPercent: 0, resetsAt: nil, windowSeconds: 604_800, detail: "Claude Opus 5.5, Claude Sonnet 5.5, GPT-OSS 120B")],
+                extras: [], fetchedAt: now, error: nil),
         ]
         SnapshotStore.saveAll(s)
         snapshots = s

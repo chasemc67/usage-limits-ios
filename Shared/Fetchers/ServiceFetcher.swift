@@ -14,6 +14,7 @@ enum UsageService {
         case .grokBot: return GrokBotFetcher()
         case .codex: return CodexFetcher()
         case .claude: return ClaudeFetcher()
+        case .antigravity: return AntigravityFetcher()
         }
     }
 

@@ -63,6 +63,7 @@ struct UsageOverviewWidget: Widget {
     UsageEntry.sample(provider: .cursor)
     UsageEntry.sample(provider: .grokBot)
     UsageEntry.sample(provider: .codex)
+    UsageEntry.sample(provider: .antigravity)
     UsageEntry.sample(provider: .xai, unified: true)
 }
 
